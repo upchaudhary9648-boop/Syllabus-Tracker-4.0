@@ -44,11 +44,11 @@ jobs:
             npx cap sync android
           fi
 
-      - name: Apply custom app icon if present
+      - name: Apply custom app icon
         run: |
-          if [ -f assets/icon.png ]; then
-            npx @capacitor/assets generate --android --iconBackgroundColor '#000000' --iconBackgroundColorDark '#000000'
-          fi
+          mkdir -p assets
+          cp 1798692595484.png assets/icon.png
+          npx @capacitor/assets generate --android --iconBackgroundColor '#000000' --iconBackgroundColorDark '#000000'
 
       - name: Build Debug APK
         run: |
