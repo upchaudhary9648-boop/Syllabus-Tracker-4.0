@@ -1,0 +1,1906 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Syllabus Progress Tracker</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --primary-soft: #eef2ff;
+      --success: #16a34a;
+      --success-bg: #f0fdf4;
+      --danger: #ef4444;
+      --danger-bg: #fef2f2;
+      --warn-bg: #fef9c3;
+      --warn-border: #fde047;
+      --warn-text: #854d0e;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+      overflow-x: clip;
+    }
+
+    .app-shell {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 12px 12px 48px;
+      overflow-x: clip;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    /* Header */
+    .header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .quote-text {
+      font-size: 13px;
+      font-style: italic;
+      font-weight: 600;
+      color: #1e293b;
+      line-height: 1.35;
+      flex: 1;
+      min-width: 0;
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: #dcfce7;
+      color: #166534;
+      white-space: nowrap;
+    }
+    .pill.hidden { display: none !important; }
+    .pill.expired { background: var(--danger-bg); color: var(--danger); }
+
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--text);
+      font-size: 15px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .icon-btn:active { background: #f8fafc; }
+
+    /* Edit Mode Banner */
+    .edit-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      color: var(--warn-text);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .edit-banner.hidden { display: none !important; }
+
+    /* Buttons */
+    .btn {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      border-radius: 10px;
+      padding: 8px 13px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-danger {
+      background: var(--danger-bg);
+      border-color: #fecaca;
+      color: var(--danger);
+    }
+    .btn-sm {
+      padding: 4px 8px;
+      font-size: 12px;
+      border-radius: 8px;
+    }
+    .mini-btn {
+      width: 28px;
+      height: 28px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      background: #fff;
+      font-size: 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+    }
+    .mini-btn.del {
+      background: var(--danger-bg);
+      border-color: #fecaca;
+      color: var(--danger);
+    }
+    .mini-btn:disabled { opacity: 0.4; cursor: default; }
+
+    /* Subject Tabs */
+    .tabs-scroll {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 10px;
+      scrollbar-width: none;
+      overscroll-behavior-x: contain;
+    }
+    .tabs-scroll::-webkit-scrollbar { display: none; }
+    .tab-pill {
+      white-space: nowrap;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: #334155;
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .tab-pill.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    /* Progress Box */
+    .progress-box {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      background: #fafbff;
+    }
+    .progress-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 7px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .exam-title-label { color: var(--primary); }
+    .progress-track {
+      height: 8px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--primary);
+      border-radius: 999px;
+      transition: width 0.2s ease;
+    }
+
+    /* Inputs */
+    .input, .select {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-size: 13px;
+      color: var(--text);
+      background: #fff;
+      outline: none;
+    }
+    .input:focus, .select:focus { border-color: var(--primary); }
+    .filter-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    /* Subject Table Card */
+    .subject-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+    .subject-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .action-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .table-scroll {
+      width: 100%;
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      -webkit-overflow-scrolling: touch;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 340px;
+    }
+    th {
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      padding: 8px 6px;
+      border-bottom: 1px solid var(--border);
+      text-align: center;
+      white-space: nowrap;
+    }
+    th.col-sr { width: 34px; }
+    th.col-name { text-align: left; min-width: 150px; }
+    th.col-starred { color: var(--success); background: var(--success-bg); }
+    td {
+      padding: 8px 5px;
+      border-bottom: 1px solid #f1f5f9;
+      font-size: 13px;
+      vertical-align: middle;
+      text-align: center;
+    }
+    tr:last-child td { border-bottom: none; }
+    td.col-sr { color: var(--muted); font-size: 12px; font-weight: 600; }
+    td.col-name { text-align: left; font-weight: 500; color: #1e293b; line-height: 1.3; }
+    td.col-starred { background: var(--success-bg); }
+
+    /* Compact 20px Checkbox */
+    .chk-btn {
+      width: 20px;
+      height: 20px;
+      border-radius: 5px;
+      border: 1.8px solid #cbd5e1;
+      background: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      font-size: 12px;
+      font-weight: 900;
+      color: #fff;
+      vertical-align: middle;
+    }
+    .chk-btn.checked {
+      background: var(--success);
+      border-color: var(--success);
+    }
+
+    /* Inline Rename */
+    .inline-edit-row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      width: 100%;
+    }
+    .inline-edit-row .input {
+      padding: 5px 8px;
+      font-size: 12px;
+    }
+
+    /* Dropdown Menu */
+    .menu-wrap { position: relative; }
+    .dropdown {
+      position: absolute;
+      top: 40px;
+      right: 0;
+      width: 250px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
+      padding: 6px;
+      z-index: 60;
+    }
+    .dropdown.hidden { display: none !important; }
+    .menu-demo-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 8px 10px;
+      margin-bottom: 4px;
+      border-radius: 10px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .menu-demo-row.hidden { display: none !important; }
+    .menu-item {
+      width: 100%;
+      border: none;
+      background: transparent;
+      text-align: left;
+      padding: 9px 10px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      cursor: pointer;
+    }
+    .menu-item:hover { background: #f8fafc; }
+    .menu-item.danger { color: var(--danger); }
+    .menu-divider { height: 1px; background: var(--border); margin: 4px 6px; }
+    .menu-undo-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      padding: 4px;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 100;
+    }
+    .modal-backdrop.hidden { display: none !important; }
+    .modal {
+      width: 100%;
+      max-width: 460px;
+      max-height: 88vh;
+      background: #fff;
+      border-radius: 18px;
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 20px 40px rgba(15, 23, 42, 0.2);
+    }
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .modal-title { font-size: 16px; font-weight: 800; margin: 0; }
+    .modal-body {
+      padding: 14px 16px;
+      overflow-y: auto;
+      flex: 1;
+    }
+    .modal-footer {
+      padding: 12px 16px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    /* Edit Hub Items */
+    .hub-btn {
+      width: 100%;
+      text-align: left;
+      border: 1px solid var(--border);
+      background: #fff;
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 8px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+    }
+    .hub-btn:hover { background: #f8fafc; }
+
+    /* Exam Cards */
+    .lang-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      background: #f1f5f9;
+      padding: 4px;
+      border-radius: 10px;
+      margin-bottom: 12px;
+      gap: 4px;
+    }
+    .lang-tab {
+      border: none;
+      background: transparent;
+      padding: 7px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .lang-tab.active {
+      background: #fff;
+      color: var(--primary);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+    }
+    .list-card {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 12px;
+      margin-bottom: 8px;
+      background: #fff;
+    }
+    .list-card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .list-card-title { font-size: 14px; font-weight: 700; }
+    .lang-badge {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      margin-left: 5px;
+      vertical-align: middle;
+    }
+    .list-card-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .list-card-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 9px;
+    }
+
+    /* Star Button in Manage Columns */
+    .star-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: #0f172a;
+      font-size: 16px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .star-btn.active {
+      background: #0f172a;
+      border-color: #0f172a;
+      color: #fff;
+    }
+
+    /* Error Box */
+    .error-box {
+      background: var(--danger-bg);
+      border: 1px solid #fecaca;
+      color: #991b1b;
+      border-radius: 12px;
+      padding: 14px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0f172a;
+      color: #fff;
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      z-index: 200;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+      white-space: nowrap;
+    }
+    .toast.hidden { display: none !important; }
+
+    /* Lock Overlay */
+    .lock-screen {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.92);
+      z-index: 300;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .lock-screen.hidden { display: none !important; }
+
+    .add-row {
+      display: flex;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .section-label {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin: 12px 0 6px;
+    }
+    .preview-img {
+      width: 100%;
+      height: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      display: block;
+    }
+    .empty-state {
+      text-align: center;
+      padding: 24px 12px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <div id="appRoot" class="app-shell">
+    <!-- Top Header -->
+    <div class="card">
+      <div class="header-row">
+        <div id="quoteDisplay" class="quote-text">Your Maximum someone's minimum</div>
+        <div class="header-actions">
+          <span id="examDatePill" class="pill hidden"></span>
+          <button id="editHubBtn" class="icon-btn" title="Edit Syllabus">✏️</button>
+          <div class="menu-wrap">
+            <button id="menuBtn" class="icon-btn" title="More Options">⋮</button>
+            <div id="dropdownMenu" class="dropdown hidden">
+              <div id="demoMenuRow" class="menu-demo-row">
+                <span id="demoTimerText">Demo: 12h 00m left</span>
+                <button id="openUnlockFromMenuBtn" class="btn btn-primary btn-sm">Unlock</button>
+              </div>
+              <button id="shareSheetBtn" class="menu-item">📄 Share Printed Tracker Sheet</button>
+              <button id="switchExamBtn" class="menu-item">🎓 Switch / Manage Exams</button>
+              <button id="examDateBtn" class="menu-item">📅 Exam Date</button>
+              <button id="quoteBtn" class="menu-item">✨ Motivational Quote</button>
+              <button id="resetDataBtn" class="menu-item danger">↺ Reset Default Data</button>
+              <div class="menu-divider"></div>
+              <div class="menu-undo-row">
+                <button id="undoBtn" class="btn btn-sm">↶ Undo</button>
+                <button id="redoBtn" class="btn btn-sm">↷ Redo</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Edit Mode Banner -->
+    <div id="editModeBanner" class="edit-banner hidden">
+      <span>✏️ Edit, Reorder &amp; Delete Mode Active</span>
+      <button id="doneEditModeBtn" class="btn btn-primary btn-sm">Done Editing</button>
+    </div>
+
+    <!-- Controls Card -->
+    <div class="card">
+      <div id="subjectTabs" class="tabs-scroll"></div>
+
+      <div class="progress-box">
+        <div class="progress-top">
+          <span id="activeExamTitle" class="exam-title-label">—</span>
+          <span id="progressSummary">0 / 0 Completed (0%)</span>
+        </div>
+        <div class="progress-track">
+          <div id="progressFill" class="progress-fill"></div>
+        </div>
+      </div>
+
+      <div class="filter-stack">
+        <input id="searchInput" class="input" type="text" placeholder="Search chapter..." />
+        <select id="statusFilter" class="select">
+          <option value="all">All Status</option>
+          <option value="done">Completed (Starred Column)</option>
+          <option value="pending">Pending (Starred Column)</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Tables Container -->
+    <div id="tablesContainer"></div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast hidden"></div>
+
+  <!-- Edit Syllabus Hub Modal -->
+  <div id="editHubModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="modal-title">Edit Syllabus</h3>
+        <button class="icon-btn" data-close="editHubModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <button id="openColumnsBtn" class="hub-btn">📊 Manage Tracking Columns</button>
+        <button id="openAddSubjectBtn" class="hub-btn">➕ Add New Subject</button>
+        <button id="openAddChaptersBtn" class="hub-btn">📝 Add Chapter(s)</button>
+        <button id="enterEditModeBtn" class="hub-btn">✏️ Edit, Reorder &amp; Delete Mode</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Switch / Manage Exams Modal -->
+  <div id="examModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="modal-title">Switch / Manage Exams</h3>
+        <button id="closeExamModalBtn" class="icon-btn" data-close="examModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div style="font-size:12px;color:var(--muted);margin-bottom:10px;">
+          34 separate exams (17 EN + 17 हिन्दी) ordered by UP participation.
+        </div>
+        <div class="lang-tabs">
+          <button class="lang-tab active" data-lang="all">All (सभी)</button>
+          <button class="lang-tab" data-lang="en">English</button>
+          <button class="lang-tab" data-lang="hi">हिन्दी</button>
+        </div>
+        <div id="examListContainer"></div>
+        <div class="section-label">Add New Exam</div>
+        <div class="add-row">
+          <input id="newExamNameInput" class="input" type="text" placeholder="e.g. IAT 2027" />
+          <select id="newExamLangSelect" class="select" style="width:110px;flex-shrink:0;">
+            <option value="en">English</option>
+            <option value="hi">हिन्दी</option>
+          </select>
+          <button id="addExamBtn" class="btn btn-primary btn-sm">+ Add</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Manage Tracking Columns Modal -->
+  <div id="columnsModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="modal-title">Manage Tracking Columns</h3>
+        <button class="icon-btn" data-close="columnsModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div style="font-size:12px;color:var(--muted);margin-bottom:10px;">
+          Star one column (black &amp; white) to count chapter completion and display its name in the progress bar.
+        </div>
+        <div id="columnsListContainer"></div>
+        <div class="section-label">Add New Column</div>
+        <div class="add-row">
+          <input id="newColNameInput" class="input" type="text" placeholder="e.g. Short Notes, Mock Test" />
+          <button id="addColBtn" class="btn btn-primary btn-sm">+ Add</button>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-primary" data-close="columnsModal">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add New Subject Modal -->
+  <div id="addSubjectModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="modal-title">Add New Subject</h3>
+        <button class="icon-btn" data-close="addSubjectModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <label style="font-size:12px;font-weight:700;display:block;margin-bottom:6px;">Subject Name</label>
+        <input id="newSubjectNameInput" class="input" type="text" placeholder="e.g. Organic Chemistry" />
+      </div>
+      <div class="modal-footer">
+        <button class="btn" data-close="addSubjectModal">Cancel</button>
+        <button id="saveNewSubjectBtn" class="btn btn-primary">Add</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Chapter(s) Modal -->
+  <div id="addChaptersModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="modal-title">Add Chapter(s)</h3>
+        <button class="icon-btn" data-close="addChaptersModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <label style="font-size:12px;font-weight:700;display:block;margin-bottom:6px;">Subject</label>
+        <select id="addChapterSubjectSelect" class="select" style="margin-bottom:10px;"></select>
+        <label style="font-size:12px;font-weight:700;display:block;margin-bottom:6px;">Chapter Name(s) — one per line</label>
+        <textarea id="addChaptersTextarea" class="input" rows="5" placeholder="Enter one chapter per line..."></textarea>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" data-close="addChaptersModal">Done</button>
+        <button id="saveChaptersBtn" class="btn btn-primary">Add Chapter(s)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Exam Date Modal -->
+  <div id="examDateModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="modal-title">Exam Date</h3>
+        <button class="icon-btn" data-close="examDateModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <label style="font-size:12px;font-weight:700;display:block;margin-bottom:6px;">Target Exam Date</label>
+        <input id="examDateInput" class="input" type="date" />
+      </div>
+      <div class="modal-footer">
+        <button id="clearExamDateBtn" class="btn btn-danger">Clear</button>
+        <button id="saveExamDateBtn" class="btn btn-primary">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Motivational Quote Modal -->
+  <div id="quoteModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="modal-title">Motivational Quote</h3>
+        <button class="icon-btn" data-close="quoteModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <textarea id="quoteInput" class="input" rows="3" placeholder="Enter your motivational quote..."></textarea>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" data-close="quoteModal">Cancel</button>
+        <button id="saveQuoteBtn" class="btn btn-primary">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Printed Tracker Sheet Modal -->
+  <div id="sheetModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="modal-title">Printed Tracker Sheet</h3>
+        <button class="icon-btn" data-close="sheetModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <img id="sheetPreviewImg" class="preview-img" alt="Tracker Sheet Preview" />
+      </div>
+      <div class="modal-footer">
+        <button id="downloadSheetBtn" class="btn btn-primary" style="width:100%;">Download PNG</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Unlock Modal -->
+  <div id="unlockModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="modal-title">Unlock App Permanently</h3>
+        <button class="icon-btn" data-close="unlockModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <label style="font-size:12px;font-weight:700;display:block;margin-bottom:6px;">Enter One-Time Password</label>
+        <input id="unlockPassInput" class="input" type="password" placeholder="Enter password" />
+        <div id="unlockError" style="color:var(--danger);font-size:12px;font-weight:600;margin-top:6px;"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" data-close="unlockModal">Cancel</button>
+        <button id="submitUnlockBtn" class="btn btn-primary">Unlock</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lock Screen when 12h demo expires -->
+  <div id="lockScreen" class="lock-screen hidden">
+    <div class="modal" style="max-width:380px;">
+      <div class="modal-header">
+        <h3 class="modal-title">Demo Expired — Unlock App</h3>
+      </div>
+      <div class="modal-body">
+        <p style="font-size:13px;color:var(--muted);margin-top:0;">
+          Your 12-hour demo period has ended. Enter the one-time password to unlock the app permanently.
+        </p>
+        <input id="lockPassInput" class="input" type="password" placeholder="Enter password" />
+        <div id="lockError" style="color:var(--danger);font-size:12px;font-weight:600;margin-top:6px;"></div>
+      </div>
+      <div class="modal-footer">
+        <button id="submitLockUnlockBtn" class="btn btn-primary" style="width:100%;">Unlock Permanently</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'syllabus_tracker_fixed_v35';
+    const UNLOCK_PASS = 'U10101231l';
+    const DEMO_DURATION_MS = 12 * 60 * 60 * 1000;
+
+    function escapeHtml(s) {
+      return String(s == null ? '' : s)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function on(id, ev, fn) {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener(ev, fn);
+    }
+
+    function clone(obj) {
+      return JSON.parse(JSON.stringify(obj));
+    }
+
+    function makeSubjects(arr) {
+      return arr.map(([name, chapters], idx) => ({
+        id: 'sub_' + idx + '_' + Math.random().toString(36).slice(2, 6),
+        name,
+        chapters: chapters.map((c, ci) => ({
+          id: 'ch_' + idx + '_' + ci + '_' + Math.random().toString(36).slice(2, 6),
+          name: c
+        }))
+      }));
+    }
+
+    function buildDefaultExams() {
+      const SSC_PHY_EN = ['Units & Measurements', 'Motion', 'Force & Laws of Motion', 'Work, Energy & Power', 'Gravitation', 'Optics', 'Electricity', 'Magnetism', 'Modern Physics'];
+      const SSC_PHY_HI = ['मात्रक एवं मापन', 'गति', 'बल एवं गति के नियम', 'कार्य, ऊर्जा एवं शक्ति', 'गुरुत्वाकर्षण', 'प्रकाशिकी', 'विद्युत', 'चुंबकत्व', 'आधुनिक भौतिकी'];
+      const SSC_CHEM_EN = ['Atomic Structure', 'Periodic Table', 'Acids, Bases & Salts', 'Metals & Non-Metals', 'Chemical Bonding', 'Carbon & Its Compounds'];
+      const SSC_CHEM_HI = ['परमाणु संरचना', 'आवर्त सारणी', 'अम्ल, क्षार एवं लवण', 'धातु एवं अधातु', 'रासायनिक बंधन', 'कार्बन एवं उसके यौगिक'];
+      const SSC_BIO_EN = ['Cell & Tissues', 'Classification', 'Digestive System', 'Respiratory System', 'Circulatory System', 'Nervous System', 'Human Diseases', 'Vitamins & Nutrition', 'Plant Kingdom'];
+      const SSC_BIO_HI = ['कोशिका एवं ऊतक', 'वर्गीकरण', 'पाचन तंत्र', 'श्वसन तंत्र', 'परिसंचरण तंत्र', 'तंत्रिका तंत्र', 'मानव रोग', 'विटामिन एवं पोषण', 'पादप जगत'];
+      const SSC_HIST_EN = ['Indus Valley Civilization', 'Vedic Age', 'Buddhism & Jainism', 'Mauryan Empire', 'Gupta Empire', 'Delhi Sultanate', 'Mughal Empire', 'Revolt of 1857', 'Indian National Movement'];
+      const SSC_HIST_HI = ['सिंधु घाटी सभ्यता', 'वैदिक काल', 'बौद्ध एवं जैन धर्म', 'मौर्य साम्राज्य', 'गुप्त साम्राज्य', 'दिल्ली सल्तनत', 'मुगल साम्राज्य', '1857 की क्रांति', 'भारतीय राष्ट्रीय आंदोलन'];
+      const SSC_GEO_EN = ['Solar System & Earth', 'Rivers of India', 'Mountains & Passes', 'Soils & Vegetation', 'Monsoon & Climate', 'National Parks'];
+      const SSC_GEO_HI = ['सौर मंडल एवं पृथ्वी', 'भारत की नदियाँ', 'पर्वत एवं दर्रे', 'मृदा एवं वनस्पति', 'मानसून एवं जलवायु', 'राष्ट्रीय उद्यान'];
+      const SSC_POL_EN = ['Constitutional Development', 'Fundamental Rights & Duties', 'President & Parliament', 'Supreme Court & High Courts', 'Constitutional Amendments', 'Panchayati Raj'];
+      const SSC_POL_HI = ['संवैधानिक विकास', 'मौलिक अधिकार एवं कर्तव्य', 'राष्ट्रपति एवं संसद', 'सर्वोच्च एवं उच्च न्यायालय', 'संविधान संशोधन', 'पंचायती राज'];
+      const SSC_ECO_EN = ['Five Year Plans', 'National Income & GDP', 'RBI & Monetary Policy', 'Banking & Inflation', 'Budget & Taxation', 'Poverty & Unemployment'];
+      const SSC_ECO_HI = ['पंचवर्षीय योजनाएँ', 'राष्ट्रीय आय एवं जीडीपी', 'आरबीआई एवं मौद्रिक नीति', 'बैंकिंग एवं मुद्रास्फीति', 'बजट एवं कराधान', 'गरीबी एवं बेरोजगारी'];
+      const SSC_MATH_EN = ['Number System', 'HCF & LCM', 'Simplification', 'Percentage', 'Ratio & Proportion', 'Average', 'Mixture & Alligation', 'SI & CI', 'Profit & Loss', 'Discount', 'Time & Work', 'Pipes & Cisterns', 'Time, Speed & Distance', 'Boats & Streams', 'Algebra', 'Geometry (Triangles)', 'Circles & Polygons', 'Mensuration 2D & 3D', 'Trigonometry', 'Heights & Distances', 'Data Interpretation'];
+      const SSC_MATH_HI = ['संख्या पद्धति', 'ल.स. एवं म.स.', 'सरलीकरण', 'प्रतिशत', 'अनुपात एवं समानुपात', 'औसत', 'मिश्रण', 'साधारण एवं चक्रवृद्धि ब्याज', 'लाभ एवं हानि', 'बट्टा', 'समय एवं कार्य', 'नल एवं टंकी', 'चाल, समय एवं दूरी', 'नाव एवं धारा', 'बीजगणित', 'ज्यामिति (त्रिभुज)', 'वृत्त एवं बहुभुज', 'क्षेत्रमिति 2D एवं 3D', 'त्रिकोणमिति', 'ऊँचाई एवं दूरी', 'डेटा व्याख्या'];
+      const SSC_REAS_EN = ['Analogy', 'Classification', 'Number & Letter Series', 'Coding-Decoding', 'Syllogism', 'Blood Relations', 'Direction Sense', 'Venn Diagrams', 'Missing Numbers', 'Mirror & Water Image', 'Paper Folding & Cutting'];
+      const SSC_REAS_HI = ['सादृश्यता', 'वर्गीकरण', 'संख्या एवं अक्षर श्रृंखला', 'कोडिंग-डिकोडिंग', 'न्याय निगमन', 'रक्त संबंध', 'दिशा ज्ञान', 'वेन आरेख', 'लुप्त संख्या', 'दर्पण एवं जल प्रतिबिंब', 'कागज मोड़ना एवं काटना'];
+      const SSC_ENG_EN = ['Grammar Rules', 'Error Spotting', 'Sentence Improvement', 'Fill in the Blanks', 'Synonyms & Antonyms', 'Idioms & Phrases', 'One Word Substitution', 'Active & Passive Voice', 'Direct & Indirect Speech', 'Cloze Test', 'Reading Comprehension'];
+      const SSC_ENG_HI = ['व्याकरण नियम', 'त्रुटि पहचान', 'वाक्य सुधार', 'रिक्त स्थान', 'पर्यायवाची एवं विलोम', 'मुहावरे एवं वाक्यांश', 'अनेक शब्दों के लिए एक शब्द', 'सक्रिय एवं निष्क्रिय वाच्य', 'प्रत्यक्ष एवं अप्रत्यक्ष कथन', 'क्लोज टेस्ट', 'अपठित गद्यांश'];
+
+      const NEET_PHY_EN = ['Units & Dimensions', 'Kinematics', 'Laws of Motion', 'Work, Energy & Power', 'Rotational Motion', 'Gravitation', 'Properties of Solids & Fluids', 'Thermodynamics', 'Kinetic Theory of Gases', 'Oscillations & Waves', 'Electrostatics', 'Current Electricity', 'Moving Charges & Magnetism', 'EMI & AC', 'Ray & Wave Optics', 'Dual Nature, Atoms & Nuclei', 'Semiconductors'];
+      const NEET_PHY_HI = ['मात्रक एवं विमाएँ', 'गतिकी', 'गति के नियम', 'कार्य, ऊर्जा एवं शक्ति', 'घूर्णी गति', 'गुरुत्वाकर्षण', 'ठोस एवं द्रवों के गुण', 'ऊष्मागतिकी', 'गैसों का अणुगति सिद्धांत', 'दोलन एवं तरंगें', 'स्थिरवैद्युतिकी', 'विद्युत धारा', 'गतिमान आवेश एवं चुंबकत्व', 'विद्युत चुंबकीय प्रेरण एवं AC', 'किरण एवं तरंग प्रकाशिकी', 'द्वैत प्रकृति, परमाणु एवं नाभिक', 'अर्धचालक'];
+      const NEET_CHEM_EN = ['Some Basic Concepts of Chemistry', 'Structure of Atom', 'Chemical Bonding', 'Thermodynamics', 'Equilibrium', 'Redox Reactions', 'Solutions', 'Electrochemistry', 'Chemical Kinetics', 'Periodic Table', 'd & f Block Elements', 'Coordination Compounds', 'GOC & Hydrocarbons', 'Haloalkanes & Haloarenes', 'Alcohols, Phenols & Ethers', 'Aldehydes, Ketones & Acids', 'Amines & Biomolecules'];
+      const NEET_CHEM_HI = ['रसायन की मूल अवधारणाएँ', 'परमाणु संरचना', 'रासायनिक बंधन', 'ऊष्मागतिकी', 'साम्यावस्था', 'रेडॉक्स अभिक्रियाएँ', 'विलयन', 'विद्युत रसायन', 'रासायनिक बलगतिकी', 'आवर्त सारणी', 'd एवं f ब्लॉक तत्व', 'उपसहसंयोजन यौगिक', 'जीओसी एवं हाइड्रोकार्बन', 'हैलोऐल्केन एवं हैलोऐरीन', 'ऐल्कोहॉल, फ़ीनॉल एवं ईथर', 'ऐल्डिहाइड, कीटोन एवं अम्ल', 'ऐमीन एवं जैव अणु'];
+      const NEET_BIO_EN = ['The Living World', 'Biological Classification', 'Plant Kingdom', 'Animal Kingdom', 'Morphology & Anatomy of Plants', 'Cell: The Unit of Life', 'Cell Cycle & Division', 'Biomolecules', 'Photosynthesis & Respiration', 'Breathing & Exchange of Gases', 'Body Fluids & Circulation', 'Excretory Products', 'Neural Control & Coordination', 'Chemical Coordination', 'Genetics & Molecular Basis', 'Evolution & Human Health', 'Biotechnology & Ecology'];
+      const NEET_BIO_HI = ['जीव जगत', 'जीव जगत का वर्गीकरण', 'पादप जगत', 'प्राणी जगत', 'पुष्पी पादपों की आकारिकी', 'कोशिका: जीवन की इकाई', 'कोशिका चक्र एवं विभाजन', 'जैव अणु', 'प्रकाश संश्लेषण एवं श्वसन', 'श्वसन एवं गैसों का विनिमय', 'शरीर द्रव एवं परिसंचरण', 'उत्सर्जी उत्पाद', 'तंत्रिकीय नियंत्रण', 'रासायनिक समन्वय', 'आनुवंशिकी एवं आणविक आधार', 'विकास एवं मानव स्वास्थ्य', 'जैव प्रौद्योगिकी एवं पारिस्थितिकी'];
+
+      const base = [
+        { id: 'upsssc_pet', en: 'UPSSSC PET', hi: 'यूपीएसएसएससी पीईटी',
+          sEn: [['Indian History', SSC_HIST_EN], ['Geography', SSC_GEO_EN], ['Indian Economy', SSC_ECO_EN], ['Polity & Constitution', SSC_POL_EN], ['Physics', SSC_PHY_EN], ['Chemistry', SSC_CHEM_EN], ['Biology', SSC_BIO_EN], ['Elementary Arithmetic', SSC_MATH_EN.slice(0, 10)], ['General Hindi', ['संधि', 'विलोम', 'पर्यायवाची', 'वाक्यांश के लिए एक शब्द', 'मुहावरे', 'अपठित गद्यांश']], ['General English', SSC_ENG_EN.slice(0, 6)], ['Reasoning', SSC_REAS_EN.slice(0, 8)], ['Current Affairs & GK', ['Current Affairs', 'Static GK', 'Books & Authors', 'Awards & Sports']]],
+          sHi: [['भारतीय इतिहास', SSC_HIST_HI], ['भूगोल', SSC_GEO_HI], ['भारतीय अर्थव्यवस्था', SSC_ECO_HI], ['राजव्यवस्था एवं संविधान', SSC_POL_HI], ['भौतिक विज्ञान', SSC_PHY_HI], ['रसायन विज्ञान', SSC_CHEM_HI], ['जीव विज्ञान', SSC_BIO_HI], ['प्रारंभिक अंकगणित', SSC_MATH_HI.slice(0, 10)], ['सामान्य हिंदी', ['संधि', 'विलोम', 'पर्यायवाची', 'वाक्यांश के लिए एक शब्द', 'मुहावरे', 'अपठित गद्यांश']], ['सामान्य अंग्रेजी', SSC_ENG_HI.slice(0, 6)], ['तर्कशक्ति', SSC_REAS_HI.slice(0, 8)], ['समसामयिकी एवं जीके', ['समसामयिकी', 'स्टैटिक जीके', 'पुस्तकें एवं लेखक', 'पुरस्कार एवं खेल']]]
+        },
+        { id: 'up_police', en: 'UP Police Constable', hi: 'यूपी पुलिस कांस्टेबल',
+          sEn: [['General Knowledge', SSC_HIST_EN.slice(0, 6).concat(SSC_GEO_EN.slice(0, 4))], ['UP GK', ['UP History', 'UP Geography', 'UP Rivers & Parks', 'UP Culture & Festivals']], ['General Hindi', ['वर्णमाला', 'तत्सम-तद्भव', 'पर्यायवाची', 'विलोम', 'संधि', 'समास', 'अलंकार', 'रस', 'छंद']], ['Numerical Ability', SSC_MATH_EN.slice(0, 14)], ['Reasoning', SSC_REAS_EN]],
+          sHi: [['सामान्य ज्ञान', SSC_HIST_HI.slice(0, 6).concat(SSC_GEO_HI.slice(0, 4))], ['यूपी जीके', ['यूपी इतिहास', 'यूपी भूगोल', 'यूपी नदियाँ एवं पार्क', 'यूपी संस्कृति एवं मेले']], ['सामान्य हिंदी', ['वर्णमाला', 'तत्सम-तद्भव', 'पर्यायवाची', 'विलोम', 'संधि', 'समास', 'अलंकार', 'रस', 'छंद']], ['संख्यात्मक योग्यता', SSC_MATH_HI.slice(0, 14)], ['तर्कशक्ति', SSC_REAS_HI]]
+        },
+        { id: 'ssc_gd', en: 'SSC GD Constable', hi: 'एसएससी जीडी कांस्टेबल',
+          sEn: [['Quantitative Aptitude', SSC_MATH_EN.slice(0, 14)], ['Reasoning', SSC_REAS_EN], ['English / Hindi', SSC_ENG_EN.slice(0, 8)], ['History', SSC_HIST_EN], ['Geography', SSC_GEO_EN], ['Polity', SSC_POL_EN], ['Physics', SSC_PHY_EN], ['Chemistry', SSC_CHEM_EN], ['Biology', SSC_BIO_EN]],
+          sHi: [['गणित', SSC_MATH_HI.slice(0, 14)], ['तर्कशक्ति', SSC_REAS_HI], ['अंग्रेजी / हिंदी', SSC_ENG_HI.slice(0, 8)], ['इतिहास', SSC_HIST_HI], ['भूगोल', SSC_GEO_HI], ['राजव्यवस्था', SSC_POL_HI], ['भौतिक विज्ञान', SSC_PHY_HI], ['रसायन विज्ञान', SSC_CHEM_HI], ['जीव विज्ञान', SSC_BIO_HI]]
+        },
+        { id: 'rrb_ntpc', en: 'RRB NTPC', hi: 'आरआरबी एनटीपीसी',
+          sEn: [['Mathematics', SSC_MATH_EN], ['Reasoning', SSC_REAS_EN], ['History', SSC_HIST_EN], ['Geography', SSC_GEO_EN], ['Polity', SSC_POL_EN], ['Economy', SSC_ECO_EN], ['Physics', SSC_PHY_EN], ['Chemistry', SSC_CHEM_EN], ['Biology', SSC_BIO_EN]],
+          sHi: [['गणित', SSC_MATH_HI], ['तर्कशक्ति', SSC_REAS_HI], ['इतिहास', SSC_HIST_HI], ['भूगोल', SSC_GEO_HI], ['राजव्यवस्था', SSC_POL_HI], ['अर्थव्यवस्था', SSC_ECO_HI], ['भौतिक विज्ञान', SSC_PHY_HI], ['रसायन विज्ञान', SSC_CHEM_HI], ['जीव विज्ञान', SSC_BIO_HI]]
+        },
+        { id: 'rrb_group_d', en: 'RRB Group D', hi: 'आरआरबी ग्रुप डी',
+          sEn: [['Mathematics', SSC_MATH_EN.slice(0, 16)], ['Reasoning', SSC_REAS_EN], ['Physics', SSC_PHY_EN], ['Chemistry', SSC_CHEM_EN], ['Biology', SSC_BIO_EN], ['Current Affairs & GK', ['Current Affairs', 'Static GK', 'Sports & Awards']]],
+          sHi: [['गणित', SSC_MATH_HI.slice(0, 16)], ['तर्कशक्ति', SSC_REAS_HI], ['भौतिक विज्ञान', SSC_PHY_HI], ['रसायन विज्ञान', SSC_CHEM_HI], ['जीव विज्ञान', SSC_BIO_HI], ['समसामयिकी एवं जीके', ['समसामयिकी', 'स्टैटिक जीके', 'खेल एवं पुरस्कार']]]
+        },
+        { id: 'neet_ug', en: 'NEET UG', hi: 'नीट यूजी',
+          sEn: [['Physics', NEET_PHY_EN], ['Chemistry', NEET_CHEM_EN], ['Biology', NEET_BIO_EN]],
+          sHi: [['भौतिक विज्ञान', NEET_PHY_HI], ['रसायन विज्ञान', NEET_CHEM_HI], ['जीव विज्ञान', NEET_BIO_HI]]
+        },
+        { id: 'jee_main', en: 'JEE Main', hi: 'जेईई मेन',
+          sEn: [['Physics', NEET_PHY_EN], ['Chemistry', NEET_CHEM_EN], ['Mathematics', ['Sets, Relations & Functions', 'Complex Numbers', 'Quadratic Equations', 'Matrices & Determinants', 'Permutations & Combinations', 'Binomial Theorem', 'Sequences & Series', 'Limits, Continuity & Differentiability', 'Integrals', 'Differential Equations', 'Coordinate Geometry', 'Vectors & 3D', 'Probability & Statistics']]],
+          sHi: [['भौतिक विज्ञान', NEET_PHY_HI], ['रसायन विज्ञान', NEET_CHEM_HI], ['गणित', ['समुच्चय एवं फलन', 'सम्मिश्र संख्याएँ', 'द्विघात समीकरण', 'आव्यूह एवं सारणिक', 'क्रमचय एवं संचय', 'द्विपद प्रमेय', 'अनुक्रम एवं श्रेणी', 'सीमा एवं अवकलनीयता', 'समाकलन', 'अवकल समीकरण', 'निर्देशांक ज्यामिति', 'सदिश एवं 3D', 'प्रायिकता एवं सांख्यिकी']]]
+        },
+        { id: 'ssc_cgl', en: 'SSC CGL', hi: 'एसएससी सीजीएल',
+          sEn: [['Quantitative Aptitude', SSC_MATH_EN], ['Reasoning', SSC_REAS_EN], ['English', SSC_ENG_EN], ['History', SSC_HIST_EN], ['Geography', SSC_GEO_EN], ['Polity', SSC_POL_EN], ['Economy', SSC_ECO_EN], ['Physics', SSC_PHY_EN], ['Chemistry', SSC_CHEM_EN], ['Biology', SSC_BIO_EN]],
+          sHi: [['गणित', SSC_MATH_HI], ['तर्कशक्ति', SSC_REAS_HI], ['अंग्रेजी', SSC_ENG_HI], ['इतिहास', SSC_HIST_HI], ['भूगोल', SSC_GEO_HI], ['राजव्यवस्था', SSC_POL_HI], ['अर्थव्यवस्था', SSC_ECO_HI], ['भौतिक विज्ञान', SSC_PHY_HI], ['रसायन विज्ञान', SSC_CHEM_HI], ['जीव विज्ञान', SSC_BIO_HI]]
+        },
+        { id: 'ssc_chsl', en: 'SSC CHSL', hi: 'एसएससी सीएचएसएल',
+          sEn: [['Quantitative Aptitude', SSC_MATH_EN], ['Reasoning', SSC_REAS_EN], ['English', SSC_ENG_EN], ['History', SSC_HIST_EN], ['Geography', SSC_GEO_EN], ['Polity', SSC_POL_EN], ['Economy', SSC_ECO_EN], ['Physics', SSC_PHY_EN], ['Chemistry', SSC_CHEM_EN], ['Biology', SSC_BIO_EN]],
+          sHi: [['गणित', SSC_MATH_HI], ['तर्कशक्ति', SSC_REAS_HI], ['अंग्रेजी', SSC_ENG_HI], ['इतिहास', SSC_HIST_HI], ['भूगोल', SSC_GEO_HI], ['राजव्यवस्था', SSC_POL_HI], ['अर्थव्यवस्था', SSC_ECO_HI], ['भौतिक विज्ञान', SSC_PHY_HI], ['रसायन विज्ञान', SSC_CHEM_HI], ['जीव विज्ञान', SSC_BIO_HI]]
+        },
+        { id: 'uppsc_pcs', en: 'UPPSC PCS', hi: 'यूपीपीएससी पीसीएस',
+          sEn: [['History', SSC_HIST_EN], ['Geography', SSC_GEO_EN], ['Polity', SSC_POL_EN], ['Economy', SSC_ECO_EN], ['Environment & Ecology', ['Ecosystem', 'Biodiversity', 'Climate Change', 'Acts & Conventions']], ['Science', SSC_PHY_EN.slice(0, 5).concat(SSC_BIO_EN.slice(0, 5))], ['UP Special & Current', ['UP Special GK', 'Current Affairs', 'Budget & Census']]],
+          sHi: [['इतिहास', SSC_HIST_HI], ['भूगोल', SSC_GEO_HI], ['राजव्यवस्था', SSC_POL_HI], ['अर्थव्यवस्था', SSC_ECO_HI], ['पर्यावरण एवं पारिस्थितिकी', ['पारिस्थितिकी तंत्र', 'जैव विविधता', 'जलवायु परिवर्तन', 'अधिनियम एवं सम्मेलन']], ['विज्ञान', SSC_PHY_HI.slice(0, 5).concat(SSC_BIO_HI.slice(0, 5))], ['यूपी विशेष एवं समसामयिकी', ['यूपी विशेष जीके', 'समसामयिकी', 'बजट एवं जनगणना']]]
+        },
+        { id: 'up_ro_aro', en: 'UP RO/ARO', hi: 'यूपी आरओ/एआरओ',
+          sEn: [['History', SSC_HIST_EN], ['Geography', SSC_GEO_EN], ['Polity', SSC_POL_EN], ['Economy', SSC_ECO_EN], ['Science', SSC_BIO_EN.slice(0, 6)], ['General Hindi', ['विलोम शब्द', 'वाक्य एवं वर्तनी शुद्धि', 'अनेक शब्दों के लिए एक शब्द', 'तत्सम एवं तद्भव', 'विशेष्य एवं विशेषण', 'पर्यायवाची शब्द']]],
+          sHi: [['इतिहास', SSC_HIST_HI], ['भूगोल', SSC_GEO_HI], ['राजव्यवस्था', SSC_POL_HI], ['अर्थव्यवस्था', SSC_ECO_HI], ['विज्ञान', SSC_BIO_HI.slice(0, 6)], ['सामान्य हिंदी', ['विलोम शब्द', 'वाक्य एवं वर्तनी शुद्धि', 'अनेक शब्दों के लिए एक शब्द', 'तत्सम एवं तद्भव', 'विशेष्य एवं विशेषण', 'पर्यायवाची शब्द']]]
+        },
+        { id: 'ssc_mts', en: 'SSC MTS', hi: 'एसएससी एमटीएस',
+          sEn: [['Numerical Ability', SSC_MATH_EN.slice(0, 12)], ['Reasoning', SSC_REAS_EN.slice(0, 9)], ['English', SSC_ENG_EN.slice(0, 9)], ['General Awareness', SSC_HIST_EN.slice(0, 5).concat(SSC_POL_EN.slice(0, 4))]],
+          sHi: [['गणित', SSC_MATH_HI.slice(0, 12)], ['तर्कशक्ति', SSC_REAS_HI.slice(0, 9)], ['अंग्रेजी', SSC_ENG_HI.slice(0, 9)], ['सामान्य जागरूकता', SSC_HIST_HI.slice(0, 5).concat(SSC_POL_HI.slice(0, 4))]]
+        },
+        { id: 'cuet_sci', en: 'CUET UG (Science)', hi: 'सीयूईटी यूजी (विज्ञान)',
+          sEn: [['Physics', NEET_PHY_EN.slice(0, 12)], ['Chemistry', NEET_CHEM_EN.slice(0, 12)], ['Mathematics / Biology', NEET_BIO_EN.slice(0, 12)], ['English', SSC_ENG_EN.slice(0, 6)], ['General Test', SSC_MATH_EN.slice(0, 8)]],
+          sHi: [['भौतिक विज्ञान', NEET_PHY_HI.slice(0, 12)], ['रसायन विज्ञान', NEET_CHEM_HI.slice(0, 12)], ['गणित / जीव विज्ञान', NEET_BIO_HI.slice(0, 12)], ['अंग्रेजी', SSC_ENG_HI.slice(0, 6)], ['जनरल टेस्ट', SSC_MATH_HI.slice(0, 8)]]
+        },
+        { id: 'cuet_com', en: 'CUET UG (Commerce)', hi: 'सीयूईटी यूजी (वाणिज्य)',
+          sEn: [['Accountancy', ['Partnership Accounts', 'Company Accounts', 'Financial Statement Analysis', 'Cash Flow Statement']], ['Business Studies', ['Nature of Management', 'Principles of Management', 'Planning & Organising', 'Staffing & Directing', 'Financial Management', 'Marketing Management']], ['Economics', ['National Income', 'Money & Banking', 'Government Budget', 'Indian Economy 1950–1990', 'Liberalisation & Reforms']], ['English', SSC_ENG_EN.slice(0, 6)], ['General Test', SSC_MATH_EN.slice(0, 8)]],
+          sHi: [['लेखाशास्त्र', ['साझेदारी खाते', 'कंपनी खाते', 'वित्तीय विवरण विश्लेषण', 'रोकड़ प्रवाह विवरण']], ['व्यवसाय अध्ययन', ['प्रबंधन की प्रकृति', 'प्रबंधन के सिद्धांत', 'नियोजन एवं संगठन', 'नियुक्तीकरण एवं निर्देशन', 'वित्तीय प्रबंधन', 'विपणन प्रबंधन']], ['अर्थशास्त्र', ['राष्ट्रीय आय', 'मुद्रा एवं बैंकिंग', 'सरकारी बजट', 'भारतीय अर्थव्यवस्था 1950-1990', 'उदारीकरण एवं सुधार']], ['अंग्रेजी', SSC_ENG_HI.slice(0, 6)], ['जनरल टेस्ट', SSC_MATH_HI.slice(0, 8)]]
+        },
+        { id: 'cuet_hum', en: 'CUET UG (Humanities)', hi: 'सीयूईटी यूजी (मानविकी)',
+          sEn: [['History', SSC_HIST_EN], ['Political Science', SSC_POL_EN], ['Geography', SSC_GEO_EN], ['Economics', SSC_ECO_EN], ['English', SSC_ENG_EN.slice(0, 6)], ['General Test', SSC_REAS_EN.slice(0, 8)]],
+          sHi: [['इतिहास', SSC_HIST_HI], ['राजनीति विज्ञान', SSC_POL_HI], ['भूगोल', SSC_GEO_HI], ['अर्थशास्त्र', SSC_ECO_HI], ['अंग्रेजी', SSC_ENG_HI.slice(0, 6)], ['जनरल टेस्ट', SSC_REAS_HI.slice(0, 8)]]
+        },
+        { id: 'nda', en: 'NDA (UPSC)', hi: 'एनडीए (यूपीएससी)',
+          sEn: [['Mathematics', ['Algebra', 'Matrices & Determinants', 'Trigonometry', 'Analytical Geometry', 'Differential Calculus', 'Integral Calculus', 'Vector Algebra', 'Statistics & Probability']], ['English', SSC_ENG_EN.slice(0, 8)], ['Physics', SSC_PHY_EN], ['Chemistry', SSC_CHEM_EN], ['History & Polity', SSC_HIST_EN.slice(0, 6).concat(SSC_POL_EN.slice(0, 3))]],
+          sHi: [['गणित', ['बीजगणित', 'आव्यूह एवं सारणिक', 'त्रिकोणमिति', 'विश्लेषणात्मक ज्यामिति', 'अवकलन गणित', 'समाकलन गणित', 'सदिश बीजगणित', 'सांख्यिकी एवं प्रायिकता']], ['अंग्रेजी', SSC_ENG_HI.slice(0, 8)], ['भौतिक विज्ञान', SSC_PHY_HI], ['रसायन विज्ञान', SSC_CHEM_HI], ['इतिहास एवं राजव्यवस्था', SSC_HIST_HI.slice(0, 6).concat(SSC_POL_HI.slice(0, 3))]]
+        },
+        { id: 'cat', en: 'CAT (IIM)', hi: 'कैट (आईआईएम)',
+          sEn: [['VARC', ['Reading Comprehension (Inference)', 'Reading Comprehension (Main Idea & Tone)', 'Para Jumbles', 'Odd Sentence Out', 'Para Summary', 'Para Completion']], ['DILR', ['Arrangements', 'Scheduling & Puzzles', 'Games & Tournaments', 'Venn Diagrams', 'Data Interpretation Sets']], ['Quantitative Aptitude', SSC_MATH_EN.slice(0, 15)]],
+          sHi: [['वीएआरसी (VARC)', ['अपठित गद्यांश (अनुमान)', 'अपठित गद्यांश (मुख्य विचार)', 'पैरा जंबल्स', 'विषम वाक्य पहचान', 'पैरा सारांश', 'पैरा पूर्ति']], ['डीआईएलआर (DILR)', ['बैठक व्यवस्था', 'समय सारणी एवं पहेलियाँ', 'खेल एवं टूर्नामेंट', 'वेन आरेख', 'डेटा व्याख्या सेट']], ['गणित (QA)', SSC_MATH_HI.slice(0, 15)]]
+        }
+      ];
+
+      const exams = [];
+      base.forEach(b => {
+        exams.push({ id: b.id + '_en', name: b.en, lang: 'en', subjects: makeSubjects(b.sEn) });
+        exams.push({ id: b.id + '_hi', name: b.hi, lang: 'hi', subjects: makeSubjects(b.sHi) });
+      });
+      return exams;
+    }
+
+    function createDefaultState() {
+      return {
+        exams: buildDefaultExams(),
+        activeExamId: null,
+        hasSelectedExam: false,
+        activeSubjectId: 'all',
+        columns: [
+          { id: 'completed', name: 'Completed' },
+          { id: 'pyqs', name: 'PYQs' },
+          { id: 'rev1', name: 'Revision 1' },
+          { id: 'rev2', name: 'Revision 2' }
+        ],
+        starredColId: 'completed',
+        checks: {},
+        examDates: {},
+        quote: "Your Maximum someone's minimum",
+        demoStart: Date.now(),
+        isUnlocked: false
+      };
+    }
+
+    let state = null;
+    let historyPast = [];
+    let historyFuture = [];
+    let editMode = false;
+    let langFilter = 'all';
+    let editingExamId = null;
+    let editingColId = null;
+    let editingSubjectId = null;
+    let editingChapterId = null;
+    let toastTimer = null;
+    let demoInterval = null;
+    let sheetDataUrl = '';
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return createDefaultState();
+        const parsed = JSON.parse(raw);
+        if (!parsed || !Array.isArray(parsed.exams) || parsed.exams.length === 0) {
+          return createDefaultState();
+        }
+        return Object.assign(createDefaultState(), parsed);
+      } catch (e) {
+        return createDefaultState();
+      }
+    }
+
+    function pushHistory() {
+      historyPast.push(clone(state));
+      if (historyPast.length > 25) historyPast.shift();
+      historyFuture = [];
+      updateUndoRedoButtons();
+    }
+
+    function updateUndoRedoButtons() {
+      const u = document.getElementById('undoBtn');
+      const r = document.getElementById('redoBtn');
+      if (u) u.disabled = historyPast.length === 0;
+      if (r) r.disabled = historyFuture.length === 0;
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2000);
+    }
+
+    function getActiveExam() {
+      return state.exams.find(e => e.id === state.activeExamId) || null;
+    }
+
+    function getCheckKey(examId, subId, chId, colId) {
+      return `${examId}::${subId}::${chId}::${colId}`;
+    }
+
+    function isChecked(examId, subId, chId, colId) {
+      return Boolean(state.checks[getCheckKey(examId, subId, chId, colId)]);
+    }
+
+    function openModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.remove('hidden');
+    }
+
+    function closeModal(id) {
+      if (id === 'examModal' && !state.hasSelectedExam) return;
+      const el = document.getElementById(id);
+      if (el) el.classList.add('hidden');
+    }
+
+    function updateExamDatePill() {
+      const pill = document.getElementById('examDatePill');
+      if (!pill) return;
+      const dStr = state.activeExamId ? state.examDates[state.activeExamId] : '';
+      if (!dStr) {
+        pill.classList.add('hidden');
+        return;
+      }
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const target = new Date(dStr + 'T00:00:00');
+      const diffDays = Math.round((target - today) / 86400000);
+      pill.classList.remove('hidden', 'expired');
+      if (diffDays > 0) pill.textContent = `${diffDays}d left`;
+      else if (diffDays === 0) pill.textContent = 'Today!';
+      else {
+        pill.textContent = 'Passed';
+        pill.classList.add('expired');
+      }
+    }
+
+    function updateDemoStatus() {
+      const demoRow = document.getElementById('demoMenuRow');
+      const demoText = document.getElementById('demoTimerText');
+      const lockScreen = document.getElementById('lockScreen');
+
+      if (state.isUnlocked) {
+        if (demoRow) demoRow.classList.add('hidden');
+        if (lockScreen) lockScreen.classList.add('hidden');
+        return;
+      }
+      if (demoRow) demoRow.classList.remove('hidden');
+      const remaining = Math.max(0, DEMO_DURATION_MS - (Date.now() - (state.demoStart || Date.now())));
+      const hrs = Math.floor(remaining / 3600000);
+      const mins = Math.floor((remaining % 3600000) / 60000);
+      if (demoText) demoText.textContent = `Demo: ${hrs}h ${String(mins).padStart(2, '0')}m left`;
+      if (remaining <= 0 && lockScreen) lockScreen.classList.remove('hidden');
+    }
+
+    function updateProgressUI() {
+      const exam = getActiveExam();
+      const titleEl = document.getElementById('activeExamTitle');
+      const summaryEl = document.getElementById('progressSummary');
+      const fillEl = document.getElementById('progressFill');
+      if (!exam) {
+        if (titleEl) titleEl.textContent = '—';
+        if (summaryEl) summaryEl.textContent = '0 / 0 Completed (0%)';
+        if (fillEl) fillEl.style.width = '0%';
+        return;
+      }
+      const starredCol = state.columns.find(c => c.id === state.starredColId) || state.columns[0];
+      let total = 0;
+      let done = 0;
+      exam.subjects.forEach(s => {
+        s.chapters.forEach(c => {
+          total++;
+          if (starredCol && isChecked(exam.id, s.id, c.id, starredCol.id)) done++;
+        });
+      });
+      const pct = total ? Math.round((done / total) * 100) : 0;
+      if (titleEl) titleEl.textContent = exam.name;
+      if (summaryEl) summaryEl.textContent = `${done} / ${total} ${starredCol ? starredCol.name : 'Completed'} (${pct}%)`;
+      if (fillEl) fillEl.style.width = `${pct}%`;
+    }
+
+    function renderSubjectTabs() {
+      const container = document.getElementById('subjectTabs');
+      const exam = getActiveExam();
+      if (!container) return;
+      if (!exam) {
+        container.innerHTML = '';
+        return;
+      }
+      const totalChapters = exam.subjects.reduce((sum, s) => sum + s.chapters.length, 0);
+      let html = `<button class="tab-pill ${state.activeSubjectId === 'all' ? 'active' : ''}" data-sub="all">All Subjects (${totalChapters})</button>`;
+      exam.subjects.forEach(s => {
+        html += `<button class="tab-pill ${state.activeSubjectId === s.id ? 'active' : ''}" data-sub="${escapeHtml(s.id)}">• ${escapeHtml(s.name)} (${s.chapters.length})</button>`;
+      });
+      container.innerHTML = html;
+      container.querySelectorAll('.tab-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.activeSubjectId = btn.dataset.sub;
+          saveState();
+          renderSubjectTabs();
+          renderTables();
+        });
+      });
+    }
+
+    function renderTables() {
+      const container = document.getElementById('tablesContainer');
+      const exam = getActiveExam();
+      if (!container) return;
+      if (!exam) {
+        container.innerHTML = '<div class="card empty-state">Select an exam to view syllabus.</div>';
+        return;
+      }
+
+      // Preserve horizontal scroll positions per subject table
+      const savedScrolls = {};
+      container.querySelectorAll('.table-scroll[data-sub-id]').forEach(el => {
+        savedScrolls[el.dataset.subId] = el.scrollLeft;
+      });
+
+      const query = (document.getElementById('searchInput')?.value || '').trim().toLowerCase();
+      const status = document.getElementById('statusFilter')?.value || 'all';
+      const starredCol = state.columns.find(c => c.id === state.starredColId) || state.columns[0];
+      const subjectsToRender = state.activeSubjectId === 'all'
+        ? exam.subjects
+        : exam.subjects.filter(s => s.id === state.activeSubjectId);
+
+      let html = '';
+      subjectsToRender.forEach(sub => {
+        const subIndex = exam.subjects.findIndex(x => x.id === sub.id);
+        const filteredChapters = sub.chapters.filter(ch => {
+          if (query && !ch.name.toLowerCase().includes(query)) return false;
+          if (starredCol && status !== 'all') {
+            const checked = isChecked(exam.id, sub.id, ch.id, starredCol.id);
+            if (status === 'done' && !checked) return false;
+            if (status === 'pending' && checked) return false;
+          }
+          return true;
+        });
+
+        if (filteredChapters.length === 0 && (query || status !== 'all')) return;
+
+        html += `<div class="card">`;
+        html += `<div class="subject-header">`;
+        if (editMode && editingSubjectId === sub.id) {
+          html += `<div class="inline-edit-row">
+            <input id="editSubInput" class="input" type="text" value="${escapeHtml(sub.name)}" />
+            <button class="btn btn-primary btn-sm" id="saveSubEditBtn">Save</button>
+            <button class="btn btn-sm" id="cancelSubEditBtn">Cancel</button>
+          </div>`;
+        } else {
+          html += `<span class="subject-badge">${escapeHtml(sub.name)}</span>`;
+          if (editMode) {
+            html += `<div class="action-group">
+              <button class="mini-btn" data-sub-up="${sub.id}" ${subIndex === 0 ? 'disabled' : ''}>↑</button>
+              <button class="mini-btn" data-sub-down="${sub.id}" ${subIndex === exam.subjects.length - 1 ? 'disabled' : ''}>↓</button>
+              <button class="mini-btn" data-sub-edit="${sub.id}">✏️</button>
+              <button class="mini-btn del" data-sub-del="${sub.id}">🗑️</button>
+            </div>`;
+          }
+        }
+        html += `</div>`;
+
+        html += `<div class="table-scroll" data-sub-id="${escapeHtml(sub.id)}"><table><thead><tr>`;
+        html += `<th class="col-sr">SR.</th><th class="col-name">CHAPTER NAME</th>`;
+        state.columns.forEach(col => {
+          const isStar = starredCol && col.id === starredCol.id;
+          html += `<th class="${isStar ? 'col-starred' : ''}">${escapeHtml(col.name)}</th>`;
+        });
+        if (editMode) html += `<th>EDIT</th>`;
+        html += `</tr></thead><tbody>`;
+
+        if (filteredChapters.length === 0) {
+          html += `<tr><td colspan="${state.columns.length + (editMode ? 3 : 2)}" class="empty-state">No chapters yet.</td></tr>`;
+        } else {
+          filteredChapters.forEach((ch, idx) => {
+            const realIdx = sub.chapters.findIndex(x => x.id === ch.id);
+            html += `<tr><td class="col-sr">${idx + 1}</td><td class="col-name">`;
+            if (editMode && editingChapterId === ch.id) {
+              html += `<div class="inline-edit-row">
+                <input id="editChInput" class="input" type="text" value="${escapeHtml(ch.name)}" />
+                <button class="btn btn-primary btn-sm" id="saveChEditBtn">Save</button>
+                <button class="btn btn-sm" id="cancelChEditBtn">Cancel</button>
+              </div>`;
+            } else {
+              html += escapeHtml(ch.name);
+            }
+            html += `</td>`;
+            state.columns.forEach(col => {
+              const isStar = starredCol && col.id === starredCol.id;
+              const checked = isChecked(exam.id, sub.id, ch.id, col.id);
+              html += `<td class="${isStar ? 'col-starred' : ''}">
+                <button class="chk-btn ${checked ? 'checked' : ''}" data-sub="${escapeHtml(sub.id)}" data-ch="${escapeHtml(ch.id)}" data-col="${escapeHtml(col.id)}">${checked ? '✓' : ''}</button>
+              </td>`;
+            });
+            if (editMode) {
+              html += `<td><div class="action-group" style="justify-content:center;">
+                <button class="mini-btn" data-ch-up="${sub.id}|${ch.id}" ${realIdx === 0 ? 'disabled' : ''}>↑</button>
+                <button class="mini-btn" data-ch-down="${sub.id}|${ch.id}" ${realIdx === sub.chapters.length - 1 ? 'disabled' : ''}>↓</button>
+                <button class="mini-btn" data-ch-edit="${ch.id}">✏️</button>
+                <button class="mini-btn del" data-ch-del="${sub.id}|${ch.id}">🗑️</button>
+              </div></td>`;
+            }
+            html += `</tr>`;
+          });
+        }
+        html += `</tbody></table></div></div>`;
+      });
+
+      container.innerHTML = html || '<div class="card empty-state">No matching chapters found.</div>';
+
+      // Restore horizontal scroll positions
+      container.querySelectorAll('.table-scroll[data-sub-id]').forEach(el => {
+        const sid = el.dataset.subId;
+        if (savedScrolls[sid] !== undefined) el.scrollLeft = savedScrolls[sid];
+      });
+
+      // Checkbox toggles (in-place DOM update, zero re-render/scroll jump)
+      container.querySelectorAll('.chk-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const { sub, ch, col } = btn.dataset;
+          const key = getCheckKey(exam.id, sub, ch, col);
+          pushHistory();
+          if (state.checks[key]) {
+            delete state.checks[key];
+            btn.classList.remove('checked');
+            btn.textContent = '';
+          } else {
+            state.checks[key] = true;
+            btn.classList.add('checked');
+            btn.textContent = '✓';
+          }
+          saveState();
+          updateProgressUI();
+        });
+      });
+
+      // Subject edit/reorder/delete
+      container.querySelectorAll('[data-sub-up]').forEach(btn => btn.addEventListener('click', () => {
+        const idx = exam.subjects.findIndex(s => s.id === btn.dataset.subUp);
+        if (idx > 0) {
+          pushHistory();
+          [exam.subjects[idx - 1], exam.subjects[idx]] = [exam.subjects[idx], exam.subjects[idx - 1]];
+          saveState(); renderSubjectTabs(); renderTables();
+        }
+      }));
+      container.querySelectorAll('[data-sub-down]').forEach(btn => btn.addEventListener('click', () => {
+        const idx = exam.subjects.findIndex(s => s.id === btn.dataset.subDown);
+        if (idx >= 0 && idx < exam.subjects.length - 1) {
+          pushHistory();
+          [exam.subjects[idx], exam.subjects[idx + 1]] = [exam.subjects[idx + 1], exam.subjects[idx]];
+          saveState(); renderSubjectTabs(); renderTables();
+        }
+      }));
+      container.querySelectorAll('[data-sub-edit]').forEach(btn => btn.addEventListener('click', () => {
+        editingSubjectId = btn.dataset.subEdit;
+        renderTables();
+      }));
+      container.querySelectorAll('[data-sub-del]').forEach(btn => btn.addEventListener('click', () => {
+        if (!confirm('Delete this subject and its chapters?')) return;
+        pushHistory();
+        const sid = btn.dataset.subDel;
+        exam.subjects = exam.subjects.filter(s => s.id !== sid);
+        if (state.activeSubjectId === sid) state.activeSubjectId = 'all';
+        saveState(); renderSubjectTabs(); updateProgressUI(); renderTables();
+      }));
+      on('saveSubEditBtn', 'click', () => {
+        const val = (document.getElementById('editSubInput')?.value || '').trim();
+        const sub = exam.subjects.find(s => s.id === editingSubjectId);
+        if (sub && val) {
+          pushHistory();
+          sub.name = val;
+          saveState();
+        }
+        editingSubjectId = null;
+        renderSubjectTabs(); renderTables();
+      });
+      on('cancelSubEditBtn', 'click', () => { editingSubjectId = null; renderTables(); });
+
+      // Chapter edit/reorder/delete
+      container.querySelectorAll('[data-ch-up]').forEach(btn => btn.addEventListener('click', () => {
+        const [sid, cid] = btn.dataset.chUp.split('|');
+        const sub = exam.subjects.find(s => s.id === sid);
+        if (!sub) return;
+        const idx = sub.chapters.findIndex(c => c.id === cid);
+        if (idx > 0) {
+          pushHistory();
+          [sub.chapters[idx - 1], sub.chapters[idx]] = [sub.chapters[idx], sub.chapters[idx - 1]];
+          saveState(); renderTables();
+        }
+      }));
+      container.querySelectorAll('[data-ch-down]').forEach(btn => btn.addEventListener('click', () => {
+        const [sid, cid] = btn.dataset.chDown.split('|');
+        const sub = exam.subjects.find(s => s.id === sid);
+        if (!sub) return;
+        const idx = sub.chapters.findIndex(c => c.id === cid);
+        if (idx >= 0 && idx < sub.chapters.length - 1) {
+          pushHistory();
+          [sub.chapters[idx], sub.chapters[idx + 1]] = [sub.chapters[idx + 1], sub.chapters[idx]];
+          saveState(); renderTables();
+        }
+      }));
+      container.querySelectorAll('[data-ch-edit]').forEach(btn => btn.addEventListener('click', () => {
+        editingChapterId = btn.dataset.chEdit;
+        renderTables();
+      }));
+      container.querySelectorAll('[data-ch-del]').forEach(btn => btn.addEventListener('click', () => {
+        const [sid, cid] = btn.dataset.chDel.split('|');
+        const sub = exam.subjects.find(s => s.id === sid);
+        if (!sub) return;
+        pushHistory();
+        sub.chapters = sub.chapters.filter(c => c.id !== cid);
+        saveState(); renderSubjectTabs(); updateProgressUI(); renderTables();
+      }));
+      on('saveChEditBtn', 'click', () => {
+        const val = (document.getElementById('editChInput')?.value || '').trim();
+        if (val) {
+          for (const sub of exam.subjects) {
+            const ch = sub.chapters.find(c => c.id === editingChapterId);
+            if (ch) { pushHistory(); ch.name = val; saveState(); break; }
+          }
+        }
+        editingChapterId = null;
+        renderTables();
+      });
+      on('cancelChEditBtn', 'click', () => { editingChapterId = null; renderTables(); });
+    }
+
+    function renderExamModal() {
+      const container = document.getElementById('examListContainer');
+      const closeBtn = document.getElementById('closeExamModalBtn');
+      if (closeBtn) closeBtn.style.visibility = state.hasSelectedExam ? 'visible' : 'hidden';
+      if (!container) return;
+
+      const list = langFilter === 'all' ? state.exams : state.exams.filter(e => e.lang === langFilter);
+      container.innerHTML = list.map(exam => {
+        const idx = state.exams.findIndex(e => e.id === exam.id);
+        const chCount = exam.subjects.reduce((s, x) => s + x.chapters.length, 0);
+        const isCurrent = exam.id === state.activeExamId;
+        if (editingExamId === exam.id) {
+          return `<div class="list-card">
+            <div class="inline-edit-row">
+              <input id="editExamNameInput" class="input" type="text" value="${escapeHtml(exam.name)}" />
+              <select id="editExamLangSelect" class="select" style="width:92px;">
+                <option value="en" ${exam.lang === 'en' ? 'selected' : ''}>EN</option>
+                <option value="hi" ${exam.lang === 'hi' ? 'selected' : ''}>हिन्दी</option>
+              </select>
+            </div>
+            <div class="list-card-actions" style="justify-content:flex-end;">
+              <button class="btn btn-sm" id="cancelExamEditBtn">Cancel</button>
+              <button class="btn btn-primary btn-sm" id="saveExamEditBtn">Save</button>
+            </div>
+          </div>`;
+        }
+        return `<div class="list-card">
+          <div class="list-card-top">
+            <div>
+              <div class="list-card-title">${escapeHtml(exam.name)}<span class="lang-badge">${exam.lang === 'hi' ? 'हिन्दी' : 'EN'}</span></div>
+              <div class="list-card-meta">${exam.subjects.length} Subjects • ${chCount} Chapters</div>
+            </div>
+            <button class="btn ${isCurrent ? '' : 'btn-primary'} btn-sm" data-select-exam="${escapeHtml(exam.id)}">${isCurrent ? 'Active' : 'Select'}</button>
+          </div>
+          <div class="list-card-actions">
+            <button class="mini-btn" data-exam-up="${escapeHtml(exam.id)}" ${idx === 0 ? 'disabled' : ''}>↑</button>
+            <button class="mini-btn" data-exam-down="${escapeHtml(exam.id)}" ${idx === state.exams.length - 1 ? 'disabled' : ''}>↓</button>
+            <button class="mini-btn" data-exam-edit="${escapeHtml(exam.id)}">✏️</button>
+            <button class="mini-btn del" data-exam-del="${escapeHtml(exam.id)}" ${state.exams.length <= 1 ? 'disabled' : ''}>🗑️</button>
+          </div>
+        </div>`;
+      }).join('');
+
+      container.querySelectorAll('[data-select-exam]').forEach(b => b.addEventListener('click', () => {
+        state.activeExamId = b.dataset.selectExam;
+        state.hasSelectedExam = true;
+        state.activeSubjectId = 'all';
+        saveState();
+        closeModal('examModal');
+        renderApp();
+      }));
+      container.querySelectorAll('[data-exam-up]').forEach(b => b.addEventListener('click', () => {
+        const i = state.exams.findIndex(e => e.id === b.dataset.examUp);
+        if (i > 0) { pushHistory(); [state.exams[i - 1], state.exams[i]] = [state.exams[i], state.exams[i - 1]]; saveState(); renderExamModal(); }
+      }));
+      container.querySelectorAll('[data-exam-down]').forEach(b => b.addEventListener('click', () => {
+        const i = state.exams.findIndex(e => e.id === b.dataset.examDown);
+        if (i >= 0 && i < state.exams.length - 1) { pushHistory(); [state.exams[i], state.exams[i + 1]] = [state.exams[i + 1], state.exams[i]]; saveState(); renderExamModal(); }
+      }));
+      container.querySelectorAll('[data-exam-edit]').forEach(b => b.addEventListener('click', () => {
+        editingExamId = b.dataset.examEdit;
+        renderExamModal();
+      }));
+      container.querySelectorAll('[data-exam-del]').forEach(b => b.addEventListener('click', () => {
+        if (state.exams.length <= 1 || !confirm('Delete this exam?')) return;
+        pushHistory();
+        const id = b.dataset.examDel;
+        state.exams = state.exams.filter(e => e.id !== id);
+        if (state.activeExamId === id) {
+          state.activeExamId = state.exams[0]?.id || null;
+          state.activeSubjectId = 'all';
+        }
+        saveState(); renderExamModal(); renderApp();
+      }));
+      on('saveExamEditBtn', 'click', () => {
+        const name = (document.getElementById('editExamNameInput')?.value || '').trim();
+        const lang = document.getElementById('editExamLangSelect')?.value === 'hi' ? 'hi' : 'en';
+        const ex = state.exams.find(e => e.id === editingExamId);
+        if (ex && name) { pushHistory(); ex.name = name; ex.lang = lang; saveState(); }
+        editingExamId = null;
+        renderExamModal(); renderApp();
+      });
+      on('cancelExamEditBtn', 'click', () => { editingExamId = null; renderExamModal(); });
+    }
+
+    function renderColumnsModal() {
+      const container = document.getElementById('columnsListContainer');
+      if (!container) return;
+      container.innerHTML = state.columns.map((col, idx) => {
+        const isStar = col.id === state.starredColId;
+        if (editingColId === col.id) {
+          return `<div class="list-card">
+            <div class="inline-edit-row">
+              <input id="editColInput" class="input" type="text" value="${escapeHtml(col.name)}" />
+              <button class="btn btn-primary btn-sm" id="saveColEditBtn">Save</button>
+              <button class="btn btn-sm" id="cancelColEditBtn">Cancel</button>
+            </div>
+          </div>`;
+        }
+        return `<div class="list-card" style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+            <button class="star-btn ${isStar ? 'active' : ''}" data-star-col="${escapeHtml(col.id)}">${isStar ? '★' : '☆'}</button>
+            <span style="font-size:14px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(col.name)}</span>
+          </div>
+          <div class="action-group">
+            <button class="mini-btn" data-col-up="${idx}" ${idx === 0 ? 'disabled' : ''}>↑</button>
+            <button class="mini-btn" data-col-down="${idx}" ${idx === state.columns.length - 1 ? 'disabled' : ''}>↓</button>
+            <button class="mini-btn" data-col-edit="${escapeHtml(col.id)}">✏️</button>
+            <button class="mini-btn del" data-col-del="${escapeHtml(col.id)}" ${state.columns.length <= 1 ? 'disabled' : ''}>🗑️</button>
+          </div>
+        </div>`;
+      }).join('');
+
+      container.querySelectorAll('[data-star-col]').forEach(b => b.addEventListener('click', () => {
+        pushHistory(); state.starredColId = b.dataset.starCol; saveState(); renderColumnsModal(); updateProgressUI(); renderTables();
+      }));
+      container.querySelectorAll('[data-col-up]').forEach(b => b.addEventListener('click', () => {
+        const i = Number(b.dataset.colUp);
+        if (i > 0) { pushHistory(); [state.columns[i - 1], state.columns[i]] = [state.columns[i], state.columns[i - 1]]; saveState(); renderColumnsModal(); renderTables(); }
+      }));
+      container.querySelectorAll('[data-col-down]').forEach(b => b.addEventListener('click', () => {
+        const i = Number(b.dataset.colDown);
+        if (i < state.columns.length - 1) { pushHistory(); [state.columns[i], state.columns[i + 1]] = [state.columns[i + 1], state.columns[i]]; saveState(); renderColumnsModal(); renderTables(); }
+      }));
+      container.querySelectorAll('[data-col-edit]').forEach(b => b.addEventListener('click', () => {
+        editingColId = b.dataset.colEdit; renderColumnsModal();
+      }));
+      container.querySelectorAll('[data-col-del]').forEach(b => b.addEventListener('click', () => {
+        if (state.columns.length <= 1) return;
+        pushHistory();
+        const cid = b.dataset.colDel;
+        state.columns = state.columns.filter(c => c.id !== cid);
+        if (state.starredColId === cid) state.starredColId = state.columns[0].id;
+        saveState(); renderColumnsModal(); updateProgressUI(); renderTables();
+      }));
+      on('saveColEditBtn', 'click', () => {
+        const val = (document.getElementById('editColInput')?.value || '').trim();
+        const col = state.columns.find(c => c.id === editingColId);
+        if (col && val) { pushHistory(); col.name = val; saveState(); }
+        editingColId = null; renderColumnsModal(); updateProgressUI(); renderTables();
+      });
+      on('cancelColEditBtn', 'click', () => { editingColId = null; renderColumnsModal(); });
+    }
+
+    function populateAddChaptersModal(preselectSubId) {
+      const sel = document.getElementById('addChapterSubjectSelect');
+      const ta = document.getElementById('addChaptersTextarea');
+      const exam = getActiveExam();
+      if (!sel || !exam) return;
+      sel.innerHTML = exam.subjects.map(s => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.name)}</option>`).join('');
+      const targetId = preselectSubId || (state.activeSubjectId !== 'all' ? state.activeSubjectId : (exam.subjects[0]?.id || ''));
+      if (targetId) sel.value = targetId;
+      if (ta) ta.value = '';
+    }
+
+    function generatePrintedSheet() {
+      const exam = getActiveExam();
+      if (!exam) return;
+      const subjects = state.activeSubjectId === 'all'
+        ? exam.subjects
+        : exam.subjects.filter(s => s.id === state.activeSubjectId);
+      const totalChapters = subjects.reduce((sum, s) => sum + s.chapters.length, 0);
+
+      const width = 1000;
+      const rowH = 34;
+      const headerH = 95;
+      const subHeaderH = 44;
+      const colHeaderH = 30;
+      let totalH = headerH + 30;
+      subjects.forEach(s => { totalH += subHeaderH + colHeaderH + Math.max(1, s.chapters.length) * rowH + 20; });
+
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = totalH;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, width, totalH);
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 26px Arial';
+      const titleSuffix = state.activeSubjectId === 'all' ? 'SYLLABUS TRACKER' : subjects[0]?.name.toUpperCase();
+      ctx.fillText(`${exam.name} — ${titleSuffix}`, 40, 48);
+
+      ctx.fillStyle = '#475569';
+      ctx.font = 'bold 16px Arial';
+      ctx.fillText(`Completed: ______ / ${totalChapters}`, 40, 76);
+
+      let y = headerH;
+      const colCount = state.columns.length;
+      const colStartX = 560;
+      const colStep = Math.floor((width - 40 - colStartX) / Math.max(1, colCount));
+
+      subjects.forEach(sub => {
+        ctx.fillStyle = '#eef2ff';
+        ctx.fillRect(40, y, width - 80, subHeaderH - 6);
+        ctx.fillStyle = '#4f46e5';
+        ctx.font = 'bold 18px Arial';
+        ctx.fillText(`${sub.name} (${sub.chapters.length})`, 52, y + 25);
+        y += subHeaderH;
+
+        ctx.fillStyle = '#64748b';
+        ctx.font = 'bold 12px Arial';
+        ctx.fillText('SR.', 52, y + 18);
+        ctx.fillText('CHAPTER NAME', 100, y + 18);
+        state.columns.forEach((c, ci) => {
+          ctx.fillText(c.name.toUpperCase().slice(0, 10), colStartX + ci * colStep, y + 18);
+        });
+        y += colHeaderH;
+
+        sub.chapters.forEach((ch, ci) => {
+          ctx.strokeStyle = '#e2e8f0';
+          ctx.beginPath(); ctx.moveTo(40, y + rowH); ctx.lineTo(width - 40, y + rowH); ctx.stroke();
+          ctx.fillStyle = '#64748b'; ctx.font = '13px Arial';
+          ctx.fillText(String(ci + 1), 52, y + 22);
+          ctx.fillStyle = '#0f172a'; ctx.font = '14px Arial';
+          ctx.fillText(ch.name.slice(0, 48), 100, y + 22);
+          state.columns.forEach((_, cIdx) => {
+            ctx.strokeStyle = '#94a3b8';
+            ctx.strokeRect(colStartX + cIdx * colStep + 14, y + 9, 16, 16);
+          });
+          y += rowH;
+        });
+        y += 20;
+      });
+
+      sheetDataUrl = canvas.toDataURL('image/png');
+      const img = document.getElementById('sheetPreviewImg');
+      if (img) img.src = sheetDataUrl;
+      openModal('sheetModal');
+    }
+
+    function renderApp() {
+      const qEl = document.getElementById('quoteDisplay');
+      if (qEl) qEl.textContent = state.quote || "Your Maximum someone's minimum";
+      const banner = document.getElementById('editModeBanner');
+      if (banner) banner.classList.toggle('hidden', !editMode);
+      updateExamDatePill();
+      updateDemoStatus();
+      renderSubjectTabs();
+      updateProgressUI();
+      renderTables();
+      updateUndoRedoButtons();
+    }
+
+    function bindEvents() {
+      document.querySelectorAll('[data-close]').forEach(btn => {
+        btn.addEventListener('click', () => closeModal(btn.dataset.close));
+      });
+
+      on('menuBtn', 'click', e => {
+        e.stopPropagation();
+        document.getElementById('dropdownMenu')?.classList.toggle('hidden');
+      });
+      document.addEventListener('click', () => {
+        document.getElementById('dropdownMenu')?.classList.add('hidden');
+      });
+      document.getElementById('dropdownMenu')?.addEventListener('click', e => e.stopPropagation());
+
+      on('editHubBtn', 'click', () => openModal('editHubModal'));
+      on('openColumnsBtn', 'click', () => { closeModal('editHubModal'); renderColumnsModal(); openModal('columnsModal'); });
+      on('openAddSubjectBtn', 'click', () => {
+        closeModal('editHubModal');
+        const inp = document.getElementById('newSubjectNameInput');
+        if (inp) inp.value = '';
+        openModal('addSubjectModal');
+      });
+      on('openAddChaptersBtn', 'click', () => {
+        closeModal('editHubModal');
+        populateAddChaptersModal();
+        openModal('addChaptersModal');
+      });
+      on('enterEditModeBtn', 'click', () => {
+        closeModal('editHubModal');
+        editMode = true;
+        renderApp();
+        showToast('Edit mode enabled');
+      });
+      on('doneEditModeBtn', 'click', () => {
+        editMode = false;
+        editingSubjectId = null;
+        editingChapterId = null;
+        renderApp();
+      });
+
+      // Add New Subject -> Automatically open Add Chapter(s)
+      on('saveNewSubjectBtn', 'click', () => {
+        const exam = getActiveExam();
+        const name = (document.getElementById('newSubjectNameInput')?.value || '').trim();
+        if (!exam || !name) return;
+        pushHistory();
+        const newSub = { id: 'sub_' + Date.now(), name, chapters: [] };
+        exam.subjects.push(newSub);
+        saveState();
+        closeModal('addSubjectModal');
+        renderApp();
+        populateAddChaptersModal(newSub.id);
+        openModal('addChaptersModal');
+      });
+
+      // Add Chapter(s)
+      on('saveChaptersBtn', 'click', () => {
+        const exam = getActiveExam();
+        const sid = document.getElementById('addChapterSubjectSelect')?.value;
+        const lines = (document.getElementById('addChaptersTextarea')?.value || '')
+          .split('\n').map(l => l.trim()).filter(Boolean);
+        const sub = exam?.subjects.find(s => s.id === sid);
+        if (!sub || lines.length === 0) return;
+        pushHistory();
+        lines.forEach((line, i) => sub.chapters.push({ id: 'ch_' + Date.now() + '_' + i, name: line }));
+        saveState();
+        const ta = document.getElementById('addChaptersTextarea');
+        if (ta) ta.value = '';
+        renderApp();
+        showToast(`Added ${lines.length} chapter(s)`);
+      });
+
+      // Add Column
+      on('addColBtn', 'click', () => {
+        const inp = document.getElementById('newColNameInput');
+        const name = (inp?.value || '').trim();
+        if (!name) return;
+        pushHistory();
+        state.columns.push({ id: 'col_' + Date.now(), name });
+        if (inp) inp.value = '';
+        saveState(); renderColumnsModal(); renderTables();
+      });
+
+      // Switch Exam Modal & Language Filter
+      on('switchExamBtn', 'click', () => {
+        document.getElementById('dropdownMenu')?.classList.add('hidden');
+        renderExamModal();
+        openModal('examModal');
+      });
+      document.querySelectorAll('.lang-tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+          document.querySelectorAll('.lang-tab').forEach(t => t.classList.remove('active'));
+          tab.classList.add('active');
+          langFilter = tab.dataset.lang;
+          renderExamModal();
+        });
+      });
+      on('addExamBtn', 'click', () => {
+        const inp = document.getElementById('newExamNameInput');
+        const name = (inp?.value || '').trim();
+        const lang = document.getElementById('newExamLangSelect')?.value === 'hi' ? 'hi' : 'en';
+        if (!name) return;
+        pushHistory();
+        const newExam = { id: 'ex_' + Date.now(), name, lang, subjects: [] };
+        state.exams.push(newExam);
+        if (inp) inp.value = '';
+        saveState(); renderExamModal();
+      });
+
+      // Exam Date
+      on('examDateBtn', 'click', () => {
+        document.getElementById('dropdownMenu')?.classList.add('hidden');
+        const inp = document.getElementById('examDateInput');
+        if (inp) inp.value = (state.activeExamId && state.examDates[state.activeExamId]) || '';
+        openModal('examDateModal');
+      });
+      on('saveExamDateBtn', 'click', () => {
+        if (!state.activeExamId) return;
+        const val = document.getElementById('examDateInput')?.value || '';
+        if (val) state.examDates[state.activeExamId] = val;
+        else delete state.examDates[state.activeExamId];
+        saveState(); updateExamDatePill(); closeModal('examDateModal');
+      });
+      on('clearExamDateBtn', 'click', () => {
+        if (!state.activeExamId) return;
+        delete state.examDates[state.activeExamId];
+        saveState(); updateExamDatePill(); closeModal('examDateModal');
+      });
+
+      // Quote
+      on('quoteBtn', 'click', () => {
+        document.getElementById('dropdownMenu')?.classList.add('hidden');
+        const inp = document.getElementById('quoteInput');
+        if (inp) inp.value = state.quote || '';
+        openModal('quoteModal');
+      });
+      on('saveQuoteBtn', 'click', () => {
+        state.quote = (document.getElementById('quoteInput')?.value || '').trim() || "Your Maximum someone's minimum";
+        saveState(); renderApp(); closeModal('quoteModal');
+      });
+
+      // Share Printed Sheet
+      on('shareSheetBtn', 'click', () => {
+        document.getElementById('dropdownMenu')?.classList.add('hidden');
+        generatePrintedSheet();
+      });
+      on('downloadSheetBtn', 'click', () => {
+        if (!sheetDataUrl) return;
+        const a = document.createElement('a');
+        a.href = sheetDataUrl;
+        a.download = 'syllabus-tracker.png';
+        a.click();
+      });
+
+      // Unlock
+      on('openUnlockFromMenuBtn', 'click', () => {
+        document.getElementById('dropdownMenu')?.classList.add('hidden');
+        const err = document.getElementById('unlockError'); if (err) err.textContent = '';
+        const inp = document.getElementById('unlockPassInput'); if (inp) inp.value = '';
+        openModal('unlockModal');
+      });
+      on('submitUnlockBtn', 'click', () => {
+        const val = (document.getElementById('unlockPassInput')?.value || '').trim();
+        if (val === UNLOCK_PASS) {
+          state.isUnlocked = true;
+          saveState(); updateDemoStatus(); closeModal('unlockModal'); showToast('App unlocked');
+        } else {
+          const err = document.getElementById('unlockError');
+          if (err) err.textContent = 'Incorrect password';
+        }
+      });
+      on('submitLockUnlockBtn', 'click', () => {
+        const val = (document.getElementById('lockPassInput')?.value || '').trim();
+        if (val === UNLOCK_PASS) {
+          state.isUnlocked = true;
+          saveState(); updateDemoStatus(); showToast('App unlocked');
+        } else {
+          const err = document.getElementById('lockError');
+          if (err) err.textContent = 'Incorrect password';
+        }
+      });
+
+      // Reset / Undo / Redo
+      on('resetDataBtn', 'click', () => {
+        if (!confirm('Reset all exams and progress to default?')) return;
+        document.getElementById('dropdownMenu')?.classList.add('hidden');
+        state = createDefaultState();
+        saveState(); renderApp(); renderExamModal(); openModal('examModal');
+      });
+      on('undoBtn', 'click', () => {
+        if (!historyPast.length) return;
+        historyFuture.push(clone(state));
+        state = historyPast.pop();
+        saveState(); renderApp();
+      });
+      on('redoBtn', 'click', () => {
+        if (!historyFuture.length) return;
+        historyPast.push(clone(state));
+        state = historyFuture.pop();
+        saveState(); renderApp();
+      });
+
+      // Search & Status Filter
+      on('searchInput', 'input', () => renderTables());
+      on('statusFilter', 'change', () => renderTables());
+    }
+
+    function initApp() {
+      try {
+        state = loadState();
+        bindEvents();
+        renderApp();
+        clearInterval(demoInterval);
+        demoInterval = setInterval(updateDemoStatus, 30000);
+        if (!state.hasSelectedExam || !state.activeExamId || !getActiveExam()) {
+          renderExamModal();
+          openModal('examModal');
+        }
+      } catch (err) {
+        const root = document.getElementById('appRoot');
+        if (root) {
+          root.innerHTML = `<div class="error-box"><strong>App Initialization Error:</strong><br>${escapeHtml(err && err.message ? err.message : err)}</div>`;
+        }
+      }
+    }
+
+    initApp();
+  </script>
+</body>
+</html>
